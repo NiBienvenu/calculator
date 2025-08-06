@@ -14,10 +14,8 @@ import android.widget.TextView;
 public class MainActivity extends AppCompatActivity {
 
     private TextView btnRes;
-    private String currentInput = "";
-    private String operator = "";
-    private double firstValue = 0;
-    private boolean isOperatorPressed = false;
+    private String expression = "";
+    private boolean justCalculated = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,6 +29,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnRes = findViewById(R.id.btn_res);
+        btnRes.setText("0");
         setupButtons();
     }
 
@@ -42,112 +41,115 @@ public class MainActivity extends AppCompatActivity {
         for (int id : numberIds) {
             findViewById(id).setOnClickListener(v -> {
                 String number = ((Button) v).getText().toString();
-                onNumberClick(number);
+                addToExpression(number);
             });
         }
 
-        findViewById(R.id.btn_plus).setOnClickListener(v -> onOperatorClick("+"));
-        findViewById(R.id.btn_moins).setOnClickListener(v -> onOperatorClick("-"));
-        findViewById(R.id.btn_fois).setOnClickListener(v -> onOperatorClick("*"));
-        findViewById(R.id.btn_div).setOnClickListener(v -> onOperatorClick("/"));
-        findViewById(R.id.btn_egal).setOnClickListener(v -> onEqualsClick());
-        findViewById(R.id.btn_c).setOnClickListener(v -> onClearClick());
+        findViewById(R.id.btn_plus).setOnClickListener(v -> addToExpression(" + "));
+        findViewById(R.id.btn_moins).setOnClickListener(v -> addToExpression(" - "));
+        findViewById(R.id.btn_fois).setOnClickListener(v -> addToExpression(" * "));
+        findViewById(R.id.btn_div).setOnClickListener(v -> addToExpression(" / "));
+        findViewById(R.id.btn_egal).setOnClickListener(v -> calculateExpression());
+        findViewById(R.id.btn_c).setOnClickListener(v -> clearExpression());
 
-        findViewById(R.id.btn_sin).setOnClickListener(v -> onScientificFunction("sin"));
-        findViewById(R.id.btn_cos).setOnClickListener(v -> onScientificFunction("cos"));
-        findViewById(R.id.btn_tan).setOnClickListener(v -> onScientificFunction("tan"));
-        findViewById(R.id.btn_rad).setOnClickListener(v -> onScientificFunction("sqrt"));
+        findViewById(R.id.btn_sin).setOnClickListener(v -> applyFunction("sin"));
+        findViewById(R.id.btn_cos).setOnClickListener(v -> applyFunction("cos"));
+        findViewById(R.id.btn_tan).setOnClickListener(v -> applyFunction("tan"));
+        findViewById(R.id.btn_rad).setOnClickListener(v -> applyFunction("sqrt"));
     }
 
-    private void onNumberClick(String number) {
-        if (isOperatorPressed) {
-            currentInput = "";
-            isOperatorPressed = false;
+    private void addToExpression(String input) {
+        if (justCalculated && !input.contains(" ")) {
+            expression = "";
+            justCalculated = false;
         }
-        currentInput += number;
-        btnRes.setText(currentInput);
+
+        expression += input;
+        btnRes.setText(expression.isEmpty() ? "0" : expression);
     }
 
-    private void onOperatorClick(String op) {
-        if (!currentInput.isEmpty()) {
-            if (!isOperatorPressed) {
-                firstValue = Double.parseDouble(currentInput);
-            }
-            operator = op;
-            isOperatorPressed = true;
-            btnRes.setText(currentInput + " " + op);
-        }
-    }
-
-    private void onEqualsClick() {
-        if (!currentInput.isEmpty() && !operator.isEmpty() && !isOperatorPressed) {
-            double secondValue = Double.parseDouble(currentInput);
-            double result = calculateResult(firstValue, secondValue, operator);
-
-            if (result == Double.POSITIVE_INFINITY || result == Double.NEGATIVE_INFINITY) return;
-
-            displayResult(result);
-            operator = "";
-            firstValue = 0;
-            isOperatorPressed = true;
-        }
-    }
-
-    private void onClearClick() {
-        currentInput = "";
-        operator = "";
-        firstValue = 0;
-        isOperatorPressed = false;
+    private void clearExpression() {
+        expression = "";
+        justCalculated = false;
         btnRes.setText("0");
     }
 
-    private void onScientificFunction(String function) {
-        if (currentInput.isEmpty()) {
+    private void calculateExpression() {
+        if (expression.isEmpty()) return;
+
+        try {
+            double result = evaluateExpression(expression);
+            String resultText = (result == (long) result) ?
+                    String.valueOf((long) result) :
+                    String.format("%.6f", result).replaceAll("0*$", "").replaceAll("\\.$", "");
+
+            btnRes.setText(resultText);
+            expression = resultText;
+            justCalculated = true;
+        } catch (Exception e) {
+            Toast.makeText(this, "Erreur dans l'expression", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void applyFunction(String function) {
+        if (expression.isEmpty()) {
             Toast.makeText(this, "Entrez un nombre", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        double value = Double.parseDouble(currentInput);
-        double result = 0;
+        try {
+            double value = Double.parseDouble(expression.trim());
+            double result = 0;
 
-        switch (function) {
-            case "sin": result = Math.sin(Math.toRadians(value)); break;
-            case "cos": result = Math.cos(Math.toRadians(value)); break;
-            case "tan": result = Math.tan(Math.toRadians(value)); break;
-            case "sqrt":
-                if (value < 0) {
-                    Toast.makeText(this, "Erreur: nombre négatif", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                result = Math.sqrt(value);
-                break;
-        }
+            switch (function) {
+                case "sin": result = Math.sin(Math.toRadians(value)); break;
+                case "cos": result = Math.cos(Math.toRadians(value)); break;
+                case "tan": result = Math.tan(Math.toRadians(value)); break;
+                case "sqrt":
+                    if (value < 0) {
+                        Toast.makeText(this, "Erreur: nombre négatif", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    result = Math.sqrt(value);
+                    break;
+            }
 
-        displayResult(result);
-        isOperatorPressed = true;
-    }
+            String resultText = (result == (long) result) ?
+                    String.valueOf((long) result) :
+                    String.format("%.6f", result).replaceAll("0*$", "").replaceAll("\\.$", "");
 
-    private double calculateResult(double first, double second, String op) {
-        switch (op) {
-            case "+": return first + second;
-            case "-": return first - second;
-            case "*": return first * second;
-            case "/":
-                if (second == 0) {
-                    Toast.makeText(this, "Division par zéro", Toast.LENGTH_SHORT).show();
-                    return Double.POSITIVE_INFINITY;
-                }
-                return first / second;
-            default: return 0;
+            btnRes.setText(resultText);
+            expression = resultText;
+            justCalculated = true;
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Expression invalide pour cette fonction", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void displayResult(double result) {
-        String display = (result == (long) result) ?
-                String.valueOf((long) result) :
-                String.format("%.6f", result).replaceAll("0*$", "").replaceAll("\\.$", "");
+    private double evaluateExpression(String expr) {
+        expr = expr.replaceAll(" ", "");
 
-        btnRes.setText(display);
-        currentInput = String.valueOf(result);
+        String[] parts = expr.split("(?=[+\\-*/])|(?<=[+\\-*/])");
+        if (parts.length < 3) throw new IllegalArgumentException("Expression incomplète");
+
+        double result = Double.parseDouble(parts[0]);
+
+        for (int i = 1; i < parts.length; i += 2) {
+            String operator = parts[i];
+            double operand = Double.parseDouble(parts[i + 1]);
+
+            switch (operator) {
+                case "+": result += operand; break;
+                case "-": result -= operand; break;
+                case "*": result *= operand; break;
+                case "/":
+                    if (operand == 0) throw new ArithmeticException("Division par zéro");
+                    result /= operand;
+                    break;
+                default: throw new IllegalArgumentException("Opérateur invalide");
+            }
+        }
+
+        return result;
     }
 }
