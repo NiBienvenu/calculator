@@ -71,11 +71,20 @@ public class MainActivity extends AppCompatActivity {
     private void onOperatorClick(String op) {
         if (!currentInput.isEmpty()) {
             if (!isOperatorPressed) {
-                firstValue = Double.parseDouble(currentInput);
+                if (!operator.isEmpty()) {
+                    double secondValue = Double.parseDouble(currentInput);
+                    double result = calculateResult(firstValue, secondValue, operator);
+                    if (result != Double.POSITIVE_INFINITY && result != Double.NEGATIVE_INFINITY) {
+                        displayResult(result);
+                        firstValue = result;
+                    }
+                } else {
+                    firstValue = Double.parseDouble(currentInput);
+                }
             }
             operator = op;
             isOperatorPressed = true;
-            btnRes.setText(currentInput + " " + op);
+            btnRes.setText(btnRes.getText() + " " + op);
         }
     }
 
@@ -111,9 +120,9 @@ public class MainActivity extends AppCompatActivity {
         double result = 0;
 
         switch (function) {
-            case "sin": result = Math.sin(Math.toRadians(value)); break;
-            case "cos": result = Math.cos(Math.toRadians(value)); break;
-            case "tan": result = Math.tan(Math.toRadians(value)); break;
+            case "sin": result = Math.sin(value); break;
+            case "cos": result = Math.cos(value); break;
+            case "tan": result = Math.tan(value); break;
             case "sqrt":
                 if (value < 0) {
                     Toast.makeText(this, "Erreur: nombre négatif", Toast.LENGTH_SHORT).show();
